@@ -1,4 +1,4 @@
-// Servidor de La Galleta: sirve /public y la API /api/room.
+// Servidor de Desparche: sirve /public y la API /api/room.
 // En producción (Render, Railway) lo arranca `npm start`; en tu compu, `npm run dev`.
 // En tu compu escucha en toda la red local, así que puedes entrar desde los celulares del mismo wifi.
 
@@ -62,7 +62,7 @@ http
     serveStatic(pathname, res);
   })
   .listen(PORT, "0.0.0.0", () => {
-    console.log(`\nLa Galleta corriendo:`);
+    console.log(`\nDesparche corriendo:`);
     console.log(`  En esta compu:  http://localhost:${PORT}`);
     for (const nets of Object.values(os.networkInterfaces())) {
       for (const n of nets ?? []) {

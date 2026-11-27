@@ -1,6 +1,6 @@
-# La Galleta
+# Desparche
 
-El juego de la galleta (puntos y cajas) para jugar en red: de 2 a 4 jugadores, cada quien desde su celular con sus datos o su wifi.
+Puntos y cajas (el juego de la galleta) para jugar en red: de 2 a 4 jugadores, cada quien desde su celular con sus datos o su wifi.
 
 No usa base de datos: las partidas viven en la memoria del servidor.
 
@@ -38,7 +38,7 @@ Muestra una dirección tipo `http://192.168.x.x:3000`: ábrela en los celulares 
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
    - **Instance Type:** Free
-4. Dale a **Deploy**. Render te da una dirección `https://la-galleta-xxxx.onrender.com` para compartir.
+4. Dale a **Deploy**. Render te da una dirección `https://nombre-del-servicio.onrender.com` para compartir.
 
 También funciona igual en Railway: detecta `npm start` solo.
 

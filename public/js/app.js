@@ -147,7 +147,7 @@ $("copyBtn").addEventListener("click", async () => {
   const input = $("shareLink");
   try {
     if (navigator.share) {
-      await navigator.share({ title: "La Galleta", text: `Únete a mi galleta, sala ${state.code}`, url: input.value });
+      await navigator.share({ title: "Desparche", text: `Únete a mi partida en Desparche, sala ${state.code}`, url: input.value });
       return;
     }
     await navigator.clipboard.writeText(input.value);

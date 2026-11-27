@@ -1,7 +1,7 @@
 // Comunicación con el servidor y datos que el celular recuerda entre visitas.
 
-const SESSION_KEY = "galleta:session";
-const NAME_KEY = "galleta:name";
+const SESSION_KEY = "desparche:session";
+const NAME_KEY = "desparche:name";
 
 export class ApiError extends Error {
   constructor(status, message) {
