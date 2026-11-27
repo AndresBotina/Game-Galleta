@@ -1,0 +1,14 @@
+{
+  "name": "la-galleta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "El juego de la galleta (puntos y cajas) multijugador, de 2 a 4 jugadores desde el celular.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

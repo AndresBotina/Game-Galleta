@@ -1,0 +1,178 @@
+/* La Galleta: hoja de cuaderno cuadriculado en claro, pizarrón con tiza en oscuro. */
+
+:root {
+  --paper: #fbfaf4;
+  --grid: #dde7f1;
+  --ink: #22303d;
+  --muted: #637080;
+  --card: #fffffd;
+  --line: #cfd8e3;
+  --hover: #8d99a6;
+  --danger: #b4233a;
+
+  /* Un color por jugador (máximo 4) */
+  --c0: #2456c9; --c0s: rgba(36, 86, 201, .15);
+  --c1: #d2374f; --c1s: rgba(210, 55, 79, .15);
+  --c2: #1f8a5b; --c2s: rgba(31, 138, 91, .15);
+  --c3: #c46a00; --c3s: rgba(196, 106, 0, .16);
+
+  --f-display: "Kalam", "Comic Sans MS", "Segoe Print", cursive;
+  --f-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d2824; --grid: #26332e; --ink: #e6eee9; --muted: #9fb0a8;
+    --card: #222f2a; --line: #34443d; --hover: #7f918a; --danger: #ff8a9b;
+    --c0: #8ec3ff; --c0s: rgba(142, 195, 255, .16);
+    --c1: #ff9db1; --c1s: rgba(255, 157, 177, .16);
+    --c2: #7fdcae; --c2s: rgba(127, 220, 174, .16);
+    --c3: #ffc266; --c3s: rgba(255, 194, 102, .18);
+    color-scheme: dark;
+  }
+}
+
+/* Clase de color por jugador: cada componente usa --pc / --ps */
+.c0 { --pc: var(--c0); --ps: var(--c0s); }
+.c1 { --pc: var(--c1); --ps: var(--c1s); }
+.c2 { --pc: var(--c2); --ps: var(--c2s); }
+.c3 { --pc: var(--c3); --ps: var(--c3s); }
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
+}
+
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.screen { display: flex; flex-direction: column; gap: 16px; }
+
+h1, h2 { margin: 0; text-wrap: balance; }
+h2 { font-size: 1.05rem; font-weight: 800; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(2.2rem, 9vw, 2.8rem); line-height: 1; }
+.room-tag {
+  font-weight: 800; letter-spacing: .12em; font-size: .85rem;
+  border: 2px dashed var(--line); border-radius: 999px; padding: 4px 10px; color: var(--muted);
+}
+
+.lead { margin: 0; color: var(--muted); }
+.muted { color: var(--muted); }
+.center { text-align: center; margin: 0; }
+.eyebrow { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- Formularios ---------- */
+.card {
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--radius);
+  padding: 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; gap: 10px; }
+.row > input, .row > select { flex: 1 1 auto; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+input, select, .btn {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 48px;
+}
+input::placeholder { color: var(--hover); }
+.code-input { font-weight: 800; letter-spacing: .3em; text-transform: uppercase; font-size: 1.2rem; text-align: center; }
+
+.btn { cursor: pointer; font-weight: 800; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.ghost { background: transparent; color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:not(:disabled):active { transform: translateY(1px); }
+
+input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 3px solid var(--c0); outline-offset: 2px; }
+
+.rules { color: var(--muted); }
+.rules summary { cursor: pointer; font-weight: 800; }
+.rules ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
+/* ---------- Sala de espera ---------- */
+.code-card { align-items: center; text-align: center; }
+.code-card p { margin: 0; }
+.code-card .row { width: 100%; }
+.big-code { font-family: var(--f-display); font-weight: 700; font-size: 3.4rem; letter-spacing: .18em; line-height: 1.1; }
+.section-title { display: flex; gap: 8px; align-items: baseline; }
+
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plist li {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 14px;
+}
+.plist li.empty { border-style: dashed; background: transparent; color: var(--hover); }
+.plist .pname { font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.chip { width: 14px; height: 14px; border-radius: 50%; background: var(--pc, var(--line)); flex: none; }
+.badge { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1.5px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.offline { opacity: .5; }
+
+/* ---------- Partida ---------- */
+.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.score {
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--radius);
+  padding: 6px 12px; display: flex; align-items: center; gap: 8px;
+  transition: border-color .2s, box-shadow .2s, opacity .2s;
+}
+.score .pname { font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score .you { font-size: .7rem; font-weight: 800; color: var(--muted); }
+.score .pts { font-family: var(--f-display); font-size: 1.8rem; line-height: 1.15; color: var(--pc); font-variant-numeric: tabular-nums; }
+.score.active { border-color: var(--pc); box-shadow: 0 0 0 4px var(--ps); }
+.score.gone .pname { text-decoration: line-through; }
+
+.status { font-family: var(--f-display); font-size: 1.35rem; text-align: center; min-height: 1.5em; margin: 0; color: var(--pc, var(--ink)); }
+
+.board { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 4px; }
+#board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+.edge { cursor: pointer; outline: none; }
+.edge .hit { stroke: transparent; stroke-width: 24; stroke-linecap: round; }
+.edge .vis { stroke: transparent; stroke-width: 6; stroke-linecap: round; transition: stroke .12s; }
+.my-turn .edge:not(.taken):hover .vis,
+.my-turn .edge:not(.taken):focus-visible .vis { stroke: var(--hover); stroke-dasharray: 2 9; }
+.edge.taken { cursor: default; }
+.edge.taken .vis { stroke: var(--pc); }
+.edge.last .vis { animation: draw .35s ease-out; }
+#board:not(.my-turn) .edge { cursor: default; }
+
+.dot { fill: var(--ink); }
+.cell { fill: transparent; transition: fill .25s; }
+.cell.owned { fill: var(--ps); }
+.mark { font-family: var(--f-display); font-weight: 700; font-size: 26px; text-anchor: middle; dominant-baseline: central; fill: var(--pc); }
+
+@keyframes draw { from { stroke-dasharray: 0 80; } to { stroke-dasharray: 80 0; } }
+
+/* ---------- Aviso flotante ---------- */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  max-width: min(92vw, 420px);
+  background: var(--ink); color: var(--paper); font-weight: 700;
+  padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge.last .vis { animation: none; }
+  * { transition: none !important; }
+}
