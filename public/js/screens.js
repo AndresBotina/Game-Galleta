@@ -1,5 +1,7 @@
 // Pinta la sala de espera y el marcador/estado de la partida a partir del estado del servidor.
 
+import { replay } from "./board.js";
+
 const MAX_PLAYERS = 4;
 const $ = (id) => document.getElementById(id);
 
@@ -109,4 +111,13 @@ export function renderGame(state) {
   if (color != null) status.classList.add(`c${color}`);
 
   $("rematchBtn").hidden = !(state.status === "over" && state.you === state.host);
+}
+
+// El número de quienes acaban de sumar da un saltico. Llamar después de renderGame.
+export function bumpScores(indices) {
+  const cards = $("scores").children;
+  for (const i of indices) {
+    const pts = cards[i]?.querySelector(".pts");
+    if (pts) replay(pts, "bump");
+  }
 }

@@ -20,7 +20,8 @@ const PAUSE_MS = 800;
 const FLOAT_MS = 1800; // lo que dura la animación (igual que en styles.css)
 
 // getRoom() devuelve { session, state } de la sala actual, o null si no estamos en una.
-export function createReactions(getRoom) {
+// onFloat() se llama cada vez que sube un emoji (para el sonido).
+export function createReactions(getRoom, onFloat = () => {}) {
   const layer = document.getElementById("floats");
   let lastId = 0;   // id de la última reacción que ya mostramos
   let lastSent = 0; // cuándo mandamos la última
@@ -84,6 +85,7 @@ export function createReactions(getRoom) {
     who.textContent = name;
     node.append(icon, who);
     layer.append(node);
+    onFloat();
     setTimeout(() => node.remove(), FLOAT_MS + 200);
   }
 

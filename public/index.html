@@ -17,7 +17,10 @@
   <main class="wrap">
     <header class="top">
       <h1>Desparche</h1>
-      <span id="roomTag" class="room-tag" hidden></span>
+      <div class="top-right">
+        <span id="roomTag" class="room-tag" hidden></span>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Silenciar sonidos">🔊</button>
+      </div>
     </header>
 
     <!-- Pantalla 1: entrar o crear sala -->
@@ -104,6 +107,8 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <!-- Aquí suben flotando las reacciones (solo decoración: no recibe toques) -->
   <div id="floats" class="floats" aria-hidden="true"></div>
+  <!-- Confeti al terminar la partida -->
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
 
   <script type="module" src="/js/app.js"></script>
 </body>

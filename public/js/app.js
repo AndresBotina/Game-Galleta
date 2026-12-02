@@ -2,8 +2,10 @@
 
 import { api, loadSession, saveSession, loadName, saveName } from "./api.js";
 import { createBoard } from "./board.js";
-import { showScreen, setRoomTag, renderLobby, renderGame } from "./screens.js";
+import { showScreen, setRoomTag, renderLobby, renderGame, bumpScores } from "./screens.js";
 import { createReactions } from "./reactions.js";
+import { createEffects } from "./effects.js";
+import * as sound from "./sound.js";
 import { toast } from "./toast.js";
 
 // El servidor espera hasta 8 s una novedad antes de responder (long-polling).
@@ -19,13 +21,17 @@ let pollCtrl = null;     // para cancelar la consulta en curso
 let moving = null;       // la raya propia que va en camino al servidor (o null)
 
 const board = createBoard($("board"), onEdge);
-const reactions = createReactions(() => (session && state ? { session, state } : null));
+const reactions = createReactions(() => (session && state ? { session, state } : null), sound.pop);
+const effects = createEffects({ sound, board, screens: { bumpScores } });
+sound.setupSound($("soundBtn"));
 
 // ---------- Estado ----------
 
 const isMyTurn = () => state?.status === "playing" && state.turn === state.you;
 
-function apply(next) {
+// quiet: solo poner al día la pantalla, sin animaciones, sonidos ni reacciones
+// (al volver a la app o recuperar la conexión: eso pasó mientras no mirábamos).
+function apply(next, { quiet = false } = {}) {
   // Ignora respuestas viejas que lleguen tarde.
   if (state && next.code === state.code && next.v < state.v) return;
   // Mientras va nuestra jugada puede llegar un estado más nuevo (una reacción, alguien que entra)
@@ -34,9 +40,11 @@ function apply(next) {
     next.lines = { ...next.lines, [moving]: next.you };
   }
   const wasMyTurn = isMyTurn();
+  const prev = state;
   state = next;
   setRoomTag(state.code);
-  reactions.show(state);
+  if (quiet) reactions.reset(state);
+  else reactions.show(state);
 
   if (state.status === "lobby") {
     renderLobby(state);
@@ -46,6 +54,7 @@ function apply(next) {
   renderGame(state);
   board.render(state, { myTurn: isMyTurn() && !moving });
   showScreen("game");
+  if (!quiet) effects.play(prev, state);
   if (!wasMyTurn && isMyTurn()) navigator.vibrate?.(40);
 }
 
@@ -76,23 +85,27 @@ function exitRoom(message) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function pollLoop(id) {
+// resync: la primera consulta pide el estado de una (sin `v`) y lo pinta en silencio.
+// También después de un error de conexión: lo que pasó mientras tanto no se anima.
+async function pollLoop(id, resync) {
   while (id === loopId && session) {
     pollCtrl = new AbortController();
     const started = Date.now();
     try {
       const { state: next } = await api(
         "state",
-        { ...session, v: state?.v },
+        { ...session, v: resync ? undefined : state?.v },
         { timeout: WAIT_TIMEOUT_MS, signal: pollCtrl.signal },
       );
       if (id !== loopId) return;
       // Mientras va nuestra jugada, solo aceptamos estados más nuevos: uno igual
       // borraría la raya que ya dibujamos.
-      if (!moving || next.v > state.v) apply(next);
+      if (!moving || next.v > state.v) apply(next, { quiet: resync });
+      resync = false;
     } catch (err) {
       if (id !== loopId) return;
       if (err.status === 403 || err.status === 404) return exitRoom(err.message);
+      resync = true;
       // Si falló rápido (sin internet), esperamos un poco para no martillar al servidor.
       // Si falló porque se acabó el tiempo, ya esperamos bastante: reintentamos de una.
       const elapsed = Date.now() - started;
@@ -113,9 +126,9 @@ async function fetchNow() {
   }
 }
 
-function startPolling() {
+function startPolling(resync = false) {
   stopPolling();
-  pollLoop(++loopId);
+  pollLoop(++loopId, resync);
 }
 
 function stopPolling() {
@@ -127,7 +140,7 @@ function stopPolling() {
 // Al volver a la app (pantalla apagada, cambio de app) o cuando vuelve el internet,
 // la consulta que estaba abierta pudo quedar congelada: la cortamos y preguntamos de una.
 function refresh() {
-  if (session) startPolling();
+  if (session) startPolling(true);
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh();
@@ -238,6 +251,7 @@ async function onEdge(key) {
   // Se dibuja al instante; el servidor confirma (y decide si cerraste un cuadrito).
   state.lines = { ...state.lines, [key]: state.you };
   board.render(state, { myTurn: false });
+  effects.ownLine(); // suena ya; cuando el servidor confirme no vuelve a sonar
   try {
     const r = await api("move", { ...session, edge: key });
     apply(r.state);

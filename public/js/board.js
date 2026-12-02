@@ -111,7 +111,23 @@ export function createBoard(svg, onEdge) {
     svg.classList.toggle("my-turn", myTurn);
   }
 
-  return { render };
+  // Animación de cuadrito ganado: el relleno crece con un pop y la inicial rebota.
+  function pop(keys) {
+    for (const key of keys) {
+      const cell = cells.get(key);
+      if (cell) for (const node of [cell.rect, cell.text]) replay(node, "pop");
+    }
+  }
+
+  return { render, pop };
+}
+
+// Pone una clase de animación y la quita al terminar, para poder repetirla después.
+export function replay(node, className) {
+  node.classList.remove(className);
+  void node.getBoundingClientRect(); // obliga al navegador a notar que se quitó
+  node.classList.add(className);
+  node.addEventListener("animationend", () => node.classList.remove(className), { once: true });
 }
 
 function initial(name = "?") {

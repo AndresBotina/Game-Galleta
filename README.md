@@ -16,6 +16,8 @@ public/            lo que ve el navegador
   js/screens.js    sala de espera, marcador y mensajes
   js/toast.js      avisos cortos
   js/reactions.js  reacciones con emojis que suben flotando
+  js/effects.js    animaciones y sonidos según lo que pasó en la partida
+  js/sound.js      sonidos hechos con Web Audio (sin archivos) y botón de silencio
 api/room.js        la API: crear, unirse, jugar, reaccionar, revancha, salir
 lib/game.js        reglas del juego (el servidor decide todo, nadie hace trampa)
 lib/store.js       guarda las salas en memoria y avisa a quien espera novedades
@@ -37,7 +39,7 @@ Muestra una dirección tipo `http://192.168.x.x:3000`: ábrela en los celulares 
 npm test
 ```
 
-Usa el probador que ya trae Node (`node --test`), sin instalar nada. Revisa las reglas del juego (`test/game.test.js`) que las novedades lleguen al instante (`test/longpoll.test.js`) y las reacciones (`test/reactions.test.js`).
+Usa el probador que ya trae Node (`node --test`), sin instalar nada. Revisa las reglas del juego (`test/game.test.js`) que las novedades lleguen al instante (`test/longpoll.test.js`) las reacciones (`test/reactions.test.js`) y qué animaciones disparar (`test/effects.test.js`).
 
 ## Subir a Render (gratis)
 
@@ -62,3 +64,4 @@ También funciona igual en Railway: detecta `npm start` solo.
 - Si a quien le toca lleva 45 segundos desconectado, se salta su turno.
 - Si el anfitrión se va, el siguiente jugador pasa a ser anfitrión.
 - Debajo del tablero y en la sala de espera hay 6 reacciones (😂 🔥 😱 👏 😤 🐢): el emoji sube flotando en la pantalla de todos, con el nombre de quien lo mandó. Si alguien manda varias muy seguidas (menos de 0,7 s), las de más se ignoran.
+- El botón 🔊/🔇 de arriba prende o apaga los sonidos; cada celular lo recuerda. Los sonidos arrancan después del primer toque en la pantalla (así lo exigen los celulares) y no suenan con la app en segundo plano. Si el celular tiene activado "reducir movimiento", no hay confeti ni saltos: solo cambian los colores.

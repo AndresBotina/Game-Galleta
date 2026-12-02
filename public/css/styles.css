@@ -69,6 +69,13 @@ h2 { font-size: 1.05rem; font-weight: 800; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(2.2rem, 9vw, 2.8rem); line-height: 1; }
+.top-right { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  font-size: 1.3rem; line-height: 1; min-width: 44px; min-height: 44px; padding: 0;
+  background: transparent; border: 2px solid var(--line); border-radius: 999px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon-btn:focus-visible { outline: 3px solid var(--c0); outline-offset: 2px; }
 .room-tag {
   font-weight: 800; letter-spacing: .12em; font-size: .85rem;
   border: 2px dashed var(--line); border-radius: 999px; padding: 4px 10px; color: var(--muted);
@@ -137,7 +144,8 @@ input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 3px sol
 }
 .score .pname { font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .score .you { font-size: .7rem; font-weight: 800; color: var(--muted); }
-.score .pts { font-family: var(--f-display); font-size: 1.8rem; line-height: 1.15; color: var(--pc); font-variant-numeric: tabular-nums; }
+.score .pts { display: inline-block; font-family: var(--f-display); font-size: 1.8rem; line-height: 1.15; color: var(--pc); font-variant-numeric: tabular-nums; }
+.score .pts.bump { animation: bump .4s ease-out; }
 .score.active { border-color: var(--pc); box-shadow: 0 0 0 4px var(--ps); }
 .score.gone .pname { text-decoration: line-through; }
 
@@ -162,6 +170,23 @@ input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 3px sol
 .mark { font-family: var(--f-display); font-weight: 700; font-size: 26px; text-anchor: middle; dominant-baseline: central; fill: var(--pc); }
 
 @keyframes draw { from { stroke-dasharray: 0 80; } to { stroke-dasharray: 80 0; } }
+
+/* Cuadrito ganado: el relleno crece desde el centro y la inicial rebota */
+.cell, .mark { transform-box: fill-box; transform-origin: center; }
+.cell.pop { animation: cell-pop .3s cubic-bezier(.3, 1.5, .6, 1); }
+.mark.pop { animation: mark-bounce .45s ease-out .08s both; }
+@keyframes cell-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes mark-bounce {
+  0%   { transform: scale(.4); opacity: 0; }
+  55%  { transform: scale(1.25); opacity: 1; }
+  80%  { transform: scale(.92); }
+  100% { transform: scale(1); }
+}
+/* Marcador: saltico del número */
+@keyframes bump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40%      { transform: translateY(-6px) scale(1.25); }
+}
 
 /* ---------- Aviso flotante ---------- */
 .toast {
@@ -215,8 +240,24 @@ input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 3px sol
   100% { opacity: 0; }
 }
 
+/* ---------- Confeti al terminar ---------- */
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
+.confetti .piece {
+  position: absolute; top: -16px; width: 8px; height: 14px; border-radius: 2px;
+  background: var(--pc); opacity: 0;
+  animation: fall 2.5s cubic-bezier(.25, .5, .5, 1) forwards;
+}
+.confetti .piece.round { width: 10px; height: 10px; border-radius: 50%; }
+@keyframes fall {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift, 0), 105vh) rotate(var(--spin, 360deg)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .edge.last .vis { animation: none; }
+  .cell.pop, .mark.pop, .score .pts.bump { animation: none; }
+  .confetti { display: none; }
   .float-react { animation-name: react-fade; }
   * { transition: none !important; }
 }
