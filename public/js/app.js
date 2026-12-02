@@ -1,18 +1,21 @@
-// Punto de entrada: conecta los botones, consulta el servidor cada segundo y decide qué pantalla mostrar.
+// Punto de entrada: conecta los botones, se queda escuchando las novedades del servidor y decide qué pantalla mostrar.
 
 import { api, loadSession, saveSession, loadName, saveName } from "./api.js";
 import { createBoard } from "./board.js";
 import { showScreen, setRoomTag, renderLobby, renderGame } from "./screens.js";
 import { toast } from "./toast.js";
 
-const POLL_MS = 1200;
+// El servidor espera hasta 8 s una novedad antes de responder (long-polling).
+// Le damos 2 s más de margen para el viaje por la red; si pasa de ahí, la consulta se dio por perdida.
+const WAIT_TIMEOUT_MS = 10000;
+const RETRY_MS = 1500; // pausa antes de reintentar cuando falla la conexión
 const $ = (id) => document.getElementById(id);
 
 let session = loadSession(); // { code, playerId }
 let state = null;
-let pollTimer = null;
-let polling = false; // hay una consulta en curso
-let moving = false;  // hay una jugada propia en camino
+let loopId = 0;          // sube cada vez que arrancamos o paramos la escucha; un ciclo viejo se da cuenta y termina
+let pollCtrl = null;     // para cancelar la consulta en curso
+let moving = false;      // hay una jugada propia en camino
 
 const board = createBoard($("board"), onEdge);
 
@@ -58,34 +61,69 @@ function exitRoom(message) {
   if (message) toast(message);
 }
 
-// ---------- Consulta periódica ----------
+// ---------- Escuchar novedades (long-polling) ----------
+// Le mandamos al servidor la versión que tenemos; él responde apenas haya algo nuevo
+// (o a los 8 s si no pasó nada) y volvemos a preguntar de una. Siempre hay una sola consulta abierta.
 
-async function poll() {
-  if (!session || polling) return;
-  polling = true;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pollLoop(id) {
+  while (id === loopId && session) {
+    pollCtrl = new AbortController();
+    const started = Date.now();
+    try {
+      const { state: next } = await api(
+        "state",
+        { ...session, v: state?.v },
+        { timeout: WAIT_TIMEOUT_MS, signal: pollCtrl.signal },
+      );
+      if (id !== loopId) return;
+      // Mientras va nuestra jugada, solo aceptamos estados más nuevos: uno igual
+      // borraría la raya que ya dibujamos.
+      if (!moving || next.v > state.v) apply(next);
+    } catch (err) {
+      if (id !== loopId) return;
+      if (err.status === 403 || err.status === 404) return exitRoom(err.message);
+      // Si falló rápido (sin internet), esperamos un poco para no martillar al servidor.
+      // Si falló porque se acabó el tiempo, ya esperamos bastante: reintentamos de una.
+      const elapsed = Date.now() - started;
+      if (!err.aborted && elapsed < RETRY_MS) await wait(RETRY_MS - elapsed);
+    }
+  }
+}
+
+// Pide el estado de una, sin esperar novedades (sin `v`). Sirve para deshacer
+// una raya optimista que el servidor rechazó: el estado que llega tiene la misma versión.
+async function fetchNow() {
+  if (!session) return;
   try {
     const { state: next } = await api("state", session);
-    if (!moving) apply(next);
+    apply(next);
   } catch (err) {
     if (err.status === 403 || err.status === 404) exitRoom(err.message);
-  } finally {
-    polling = false;
   }
 }
 
 function startPolling() {
   stopPolling();
-  pollTimer = setInterval(poll, POLL_MS);
+  pollLoop(++loopId);
 }
 
 function stopPolling() {
-  clearInterval(pollTimer);
-  pollTimer = null;
+  loopId++;
+  pollCtrl?.abort();
+  pollCtrl = null;
 }
 
+// Al volver a la app (pantalla apagada, cambio de app) o cuando vuelve el internet,
+// la consulta que estaba abierta pudo quedar congelada: la cortamos y preguntamos de una.
+function refresh() {
+  if (session) startPolling();
+}
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") poll();
+  if (document.visibilityState === "visible") refresh();
 });
+window.addEventListener("online", refresh);
 
 // ---------- Acciones ----------
 
@@ -197,7 +235,7 @@ async function onEdge(key) {
   } catch (err) {
     toast(err.message);
     moving = false;
-    await poll();
+    await fetchNow(); // borra la raya que dibujamos antes de tiempo
   } finally {
     moving = false;
   }

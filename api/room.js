@@ -35,6 +35,28 @@ function requireHost(g, i, what) {
   if (G.hostIndex(g) !== i) throw new G.GameError(403, `Solo quien creó la sala puede ${what}.`);
 }
 
+// Cuánto se queda esperando el servidor una novedad antes de responder "nada nuevo".
+// Tiene que ser bastante menor que G.ONLINE_MS (15 s): mientras alguien espera no lo
+// vemos, y no queremos que aparezca como desconectado solo por estar esperando.
+export const WAIT_MS = 8000;
+
+// Marca al jugador como visto y salta el turno de quien lleva mucho desconectado.
+// Solo escribimos si hace falta: así cada consulta cuesta una lectura.
+async function touch(store, code, playerId, now) {
+  let game = await store.get(code);
+  if (!game) throw new G.GameError(404, "Esta sala ya no existe.");
+  let i = requirePlayer(game, playerId);
+  if (now - game.players[i].seen > 5000 || G.needsSkip(game, now)) {
+    ({ game, result: i } = await store.mutate(code, (g) => {
+      const j = requirePlayer(g, playerId);
+      g.players[j].seen = now;
+      G.skipInactive(g, now);
+      return j;
+    }));
+  }
+  return { game, i };
+}
+
 const actions = {
   async create(b, store, now) {
     const name = cleanName(b.name);
@@ -71,19 +93,17 @@ const actions = {
     return { playerId, state: G.view(game, i, now) };
   },
 
+  // Long-polling: si el celular manda la versión `v` que ya tiene y no hay nada nuevo,
+  // no respondemos de una: esperamos hasta que algo cambie (o hasta WAIT_MS).
+  // Así la jugada del otro llega apenas pasa, sin esperar a la siguiente consulta.
+  // Sin `v` responde de una, como antes.
   async state(b, store, now) {
     const code = cleanCode(b.code);
-    let game = await store.get(code);
-    if (!game) throw new G.GameError(404, "Esta sala ya no existe.");
-    let i = requirePlayer(game, b.playerId);
-    // Solo escribimos si hace falta: así cada consulta cuesta una lectura.
-    if (now - game.players[i].seen > 5000 || G.needsSkip(game, now)) {
-      ({ game, result: i } = await store.mutate(code, (g) => {
-        const j = requirePlayer(g, b.playerId);
-        g.players[j].seen = now;
-        G.skipInactive(g, now);
-        return j;
-      }));
+    let { game, i } = await touch(store, code, b.playerId, now);
+    if (Number.isInteger(b.v) && game.v === b.v) {
+      await store.waitChange(code, b.v, WAIT_MS);
+      now = Date.now();
+      ({ game, i } = await touch(store, code, b.playerId, now));
     }
     return { state: G.view(game, i, now) };
   },

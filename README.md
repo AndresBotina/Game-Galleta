@@ -17,7 +17,8 @@ public/            lo que ve el navegador
   js/toast.js      avisos cortos
 api/room.js        la API: crear, unirse, jugar, revancha, salir
 lib/game.js        reglas del juego (el servidor decide todo, nadie hace trampa)
-lib/store.js       guarda las salas en memoria
+lib/store.js       guarda las salas en memoria y avisa a quien espera novedades
+test/              pruebas (npm test)
 server.js          el servidor
 ```
 
@@ -28,6 +29,14 @@ npm run dev
 ```
 
 Muestra una dirección tipo `http://192.168.x.x:3000`: ábrela en los celulares conectados al mismo wifi.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Usa el probador que ya trae Node (`node --test`), sin instalar nada. Revisa las reglas del juego (`test/game.test.js`) y que las novedades lleguen al instante (`test/longpoll.test.js`).
 
 ## Subir a Render (gratis)
 
@@ -46,7 +55,8 @@ También funciona igual en Railway: detecta `npm start` solo.
 
 - En el plan gratis, si nadie entra en 15 minutos el servidor se duerme. La primera persona que abra la página espera unos 30 segundos a que despierte; después va normal.
 - Si el servidor se reinicia (al subir cambios o al dormirse), las salas abiertas se pierden y hay que crear otra.
-- Cada celular le pregunta al servidor cada 1,2 segundos cómo va la partida; en un juego por turnos se siente inmediato.
+- Cada celular deja una consulta abierta y el servidor le responde apenas pasa algo (una raya, alguien entra o sale), o a los 8 segundos si no pasó nada. Así la jugada del otro llega al instante y casi no hay tráfico mientras nadie juega.
+- Si una consulta se queda colgada (cambio de wifi a datos, pantalla apagada), se corta sola a los 10 segundos o apenas vuelves a la app, y se pregunta de nuevo.
 - Si recargas la página o se te cae el internet, vuelves a la misma sala y al mismo puesto.
 - Si a quien le toca lleva 45 segundos desconectado, se salta su turno.
 - Si el anfitrión se va, el siguiente jugador pasa a ser anfitrión.

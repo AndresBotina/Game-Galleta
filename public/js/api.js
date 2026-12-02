@@ -4,27 +4,57 @@ const SESSION_KEY = "desparche:session";
 const NAME_KEY = "desparche:name";
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, aborted = false) {
     super(message);
     this.status = status;
+    this.aborted = aborted; // true si la cancelamos nosotros a propósito (no es un error de red)
   }
 }
 
-export async function api(action, data = {}) {
-  let res;
+// Tiempo máximo que esperamos una respuesta. Sin esto, en el celular una petición puede quedarse
+// colgada mucho rato (cambio de wifi a datos, pantalla apagada…) y el juego se ve "pegado".
+const TIMEOUT_MS = 8000;
+
+// options.timeout: cuánto esperar (ms). options.signal: para cancelarla desde afuera.
+export async function api(action, data = {}, options = {}) {
+  const { timeout = TIMEOUT_MS, signal } = options;
+  // Un solo AbortController para las dos razones de cancelar: se acabó el tiempo o nos la cancelaron.
+  // (No usamos AbortSignal.any porque celulares no tan nuevos no lo tienen).
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeout);
+  const onAbort = () => ctrl.abort();
+  if (signal?.aborted) ctrl.abort();
+  signal?.addEventListener("abort", onAbort);
+
   try {
-    res = await fetch("/api/room", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...data }),
-    });
-  } catch {
-    throw new ApiError(0, "Sin conexión. Revisa tu internet.");
+    let res;
+    try {
+      res = await fetch("/api/room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...data }),
+        signal: ctrl.signal,
+      });
+    } catch {
+      if (timedOut) throw new ApiError(0, "La conexión está lenta. Intenta otra vez.");
+      if (ctrl.signal.aborted) throw new ApiError(0, "Cancelada.", true);
+      throw new ApiError(0, "Sin conexión. Revisa tu internet.");
+    }
+    let json = {};
+    try { json = await res.json(); } catch { /* respuesta vacía o cortada */ }
+    // Si se canceló mientras llegaba el cuerpo, la respuesta quedó a medias: no sirve.
+    if (ctrl.signal.aborted) {
+      throw timedOut
+        ? new ApiError(0, "La conexión está lenta. Intenta otra vez.")
+        : new ApiError(0, "Cancelada.", true);
+    }
+    if (!res.ok) throw new ApiError(res.status, json.error || "No se pudo conectar con el servidor.");
+    return json;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
   }
-  let json = {};
-  try { json = await res.json(); } catch { /* respuesta vacía */ }
-  if (!res.ok) throw new ApiError(res.status, json.error || "No se pudo conectar con el servidor.");
-  return json;
 }
 
 function read(key) {
