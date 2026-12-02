@@ -15,7 +15,8 @@ public/            lo que ve el navegador
   js/board.js      tablero SVG
   js/screens.js    sala de espera, marcador y mensajes
   js/toast.js      avisos cortos
-api/room.js        la API: crear, unirse, jugar, revancha, salir
+  js/reactions.js  reacciones con emojis que suben flotando
+api/room.js        la API: crear, unirse, jugar, reaccionar, revancha, salir
 lib/game.js        reglas del juego (el servidor decide todo, nadie hace trampa)
 lib/store.js       guarda las salas en memoria y avisa a quien espera novedades
 test/              pruebas (npm test)
@@ -36,7 +37,7 @@ Muestra una dirección tipo `http://192.168.x.x:3000`: ábrela en los celulares 
 npm test
 ```
 
-Usa el probador que ya trae Node (`node --test`), sin instalar nada. Revisa las reglas del juego (`test/game.test.js`) y que las novedades lleguen al instante (`test/longpoll.test.js`).
+Usa el probador que ya trae Node (`node --test`), sin instalar nada. Revisa las reglas del juego (`test/game.test.js`) que las novedades lleguen al instante (`test/longpoll.test.js`) y las reacciones (`test/reactions.test.js`).
 
 ## Subir a Render (gratis)
 
@@ -60,3 +61,4 @@ También funciona igual en Railway: detecta `npm start` solo.
 - Si recargas la página o se te cae el internet, vuelves a la misma sala y al mismo puesto.
 - Si a quien le toca lleva 45 segundos desconectado, se salta su turno.
 - Si el anfitrión se va, el siguiente jugador pasa a ser anfitrión.
+- Debajo del tablero y en la sala de espera hay 6 reacciones (😂 🔥 😱 👏 😤 🐢): el emoji sube flotando en la pantalla de todos, con el nombre de quien lo mandó. Si alguien manda varias muy seguidas (menos de 0,7 s), las de más se ignoran.

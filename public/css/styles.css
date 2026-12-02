@@ -172,7 +172,51 @@ input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 3px sol
   padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); z-index: 10;
 }
 
+/* ---------- Reacciones ---------- */
+.reactions { display: flex; gap: 4px; }
+.react-btn {
+  flex: 1 1 0; min-width: 44px; min-height: 48px; padding: 4px 0;
+  font-size: 1.5rem; line-height: 1;
+  background: var(--card); border: 2px solid var(--line); border-radius: 10px;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .1s;
+}
+.react-btn:active { transform: scale(.9); }
+.react-btn:focus-visible { outline: 3px solid var(--c0); outline-offset: 2px; }
+
+/* Capa encima de todo donde suben los emojis; no estorba los toques */
+.floats { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+.float-react {
+  position: absolute; bottom: 14vh;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  opacity: 0; transform: translateX(-50%);
+  animation: react-up 1.8s ease-out forwards;
+}
+.float-emoji { font-size: 2.6rem; line-height: 1; }
+.float-name {
+  font-size: .75rem; font-weight: 800; color: var(--pc);
+  background: var(--card); border: 2px solid var(--pc); border-radius: 999px; padding: 0 8px;
+  max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.float-name:empty { display: none; }
+
+/* Sube unos 60% de la pantalla mientras se desvanece */
+@keyframes react-up {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(.6); }
+  12%  { opacity: 1; transform: translate(-50%, -6vh) scale(1); }
+  65%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -60vh) scale(1); }
+}
+/* Sin movimiento: solo aparece y se desvanece */
+@keyframes react-fade {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .edge.last .vis { animation: none; }
+  .float-react { animation-name: react-fade; }
   * { transition: none !important; }
 }

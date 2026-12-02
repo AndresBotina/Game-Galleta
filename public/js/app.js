@@ -3,6 +3,7 @@
 import { api, loadSession, saveSession, loadName, saveName } from "./api.js";
 import { createBoard } from "./board.js";
 import { showScreen, setRoomTag, renderLobby, renderGame } from "./screens.js";
+import { createReactions } from "./reactions.js";
 import { toast } from "./toast.js";
 
 // El servidor espera hasta 8 s una novedad antes de responder (long-polling).
@@ -15,9 +16,10 @@ let session = loadSession(); // { code, playerId }
 let state = null;
 let loopId = 0;          // sube cada vez que arrancamos o paramos la escucha; un ciclo viejo se da cuenta y termina
 let pollCtrl = null;     // para cancelar la consulta en curso
-let moving = false;      // hay una jugada propia en camino
+let moving = null;       // la raya propia que va en camino al servidor (o null)
 
 const board = createBoard($("board"), onEdge);
+const reactions = createReactions(() => (session && state ? { session, state } : null));
 
 // ---------- Estado ----------
 
@@ -26,9 +28,15 @@ const isMyTurn = () => state?.status === "playing" && state.turn === state.you;
 function apply(next) {
   // Ignora respuestas viejas que lleguen tarde.
   if (state && next.code === state.code && next.v < state.v) return;
+  // Mientras va nuestra jugada puede llegar un estado más nuevo (una reacción, alguien que entra)
+  // que todavía no trae nuestra raya. La conservamos hasta que responda el move, para que no se borre.
+  if (moving && next.status === "playing" && !(moving in next.lines)) {
+    next.lines = { ...next.lines, [moving]: next.you };
+  }
   const wasMyTurn = isMyTurn();
   state = next;
   setRoomTag(state.code);
+  reactions.show(state);
 
   if (state.status === "lobby") {
     renderLobby(state);
@@ -36,7 +44,7 @@ function apply(next) {
     return;
   }
   renderGame(state);
-  board.render(state, { myTurn: isMyTurn() });
+  board.render(state, { myTurn: isMyTurn() && !moving });
   showScreen("game");
   if (!wasMyTurn && isMyTurn()) navigator.vibrate?.(40);
 }
@@ -46,6 +54,7 @@ function enterRoom(playerId, next) {
   saveSession(session);
   history.replaceState(null, "", `/?sala=${next.code}`);
   state = null;
+  reactions.reset(next);
   apply(next);
   startPolling();
 }
@@ -225,7 +234,7 @@ $("leaveGameBtn").addEventListener("click", () => {
 
 async function onEdge(key) {
   if (!isMyTurn() || moving || key in state.lines) return;
-  moving = true;
+  moving = key;
   // Se dibuja al instante; el servidor confirma (y decide si cerraste un cuadrito).
   state.lines = { ...state.lines, [key]: state.you };
   board.render(state, { myTurn: false });
@@ -234,10 +243,10 @@ async function onEdge(key) {
     apply(r.state);
   } catch (err) {
     toast(err.message);
-    moving = false;
+    moving = null;
     await fetchNow(); // borra la raya que dibujamos antes de tiempo
   } finally {
-    moving = false;
+    moving = null;
   }
 }
 
@@ -251,6 +260,7 @@ async function init() {
   if (session && (!urlCode || urlCode === session.code)) {
     try {
       const { state: next } = await api("state", session);
+      reactions.reset(next);
       apply(next);
       startPolling();
       return;

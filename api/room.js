@@ -1,5 +1,5 @@
 // Única ruta de la API: POST /api/room con { action, ... }.
-// Acciones: create, join, state, start, move, rematch, leave.
+// Acciones: create, join, state, start, move, react, rematch, leave.
 
 import { randomUUID, randomInt } from "node:crypto";
 import * as G from "../lib/game.js";
@@ -123,6 +123,17 @@ const actions = {
       const j = requirePlayer(g, b.playerId);
       g.players[j].seen = now;
       G.applyMove(g, j, b.edge);
+      return j;
+    });
+    return { state: G.view(game, i, now) };
+  },
+
+  // Reacción con emoji: sirve en la sala de espera, en juego y al final.
+  async react(b, store, now) {
+    const { game, result: i } = await store.mutate(cleanCode(b.code), (g) => {
+      const j = requirePlayer(g, b.playerId);
+      g.players[j].seen = now;
+      G.addReaction(g, j, b.emoji, now);
       return j;
     });
     return { state: G.view(game, i, now) };
